@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cloudify – Weather Forecast</title>
+  <link rel="icon" href="{{ url_for('static', filename='assets/icons/cloudify.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+  <script defer src="{{ url_for('static', filename='js/cache.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/api.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/weather.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/theme.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/aqiUtils.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/airQuality.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/search.js') }}"></script>
+</head>
+<body data-motion-off>
+  <div id="sky" data-backgrounds="{{ url_for('static', filename='assets/backgrounds/') }}" aria-hidden="true"></div>
+  <div id="particles" aria-hidden="true"></div>
+  <header>
+    <h1><img src="{{ url_for('static', filename='assets/icons/cloudify.svg') }}" alt="">Cloudify</h1>
+    <form role="search">
+      <input type="search" placeholder="Search city..." aria-label="Search cities" role="combobox" aria-controls="cities" aria-expanded="false" aria-autocomplete="list" autocomplete="off">
+      <div id="suggestions" hidden>
+        <div id="search-status" role="status"></div>
+        <div id="cities" role="listbox" aria-label="Cities"></div>
+        <button type="button" id="clear-history" hidden>Clear history</button>
+      </div>
+      <button aria-label="Search" data-icon="search"></button>
+    </form>
+    <button id="location" aria-label="My location" title="Share location with Open-Meteo and BigDataCloud once"><i data-icon="locate"></i><span>My location</span></button>
+    <div class="units" role="group" aria-label="Temperature unit">
+      <button aria-pressed="true">°C</button><button aria-pressed="false">°F</button>
+    </div>
+  </header>
+  <main class="loading">
+    <section class="glass current" aria-label="Current weather">
+      <h2><i data-icon="pin"></i><span id="city"></span>
+        <button id="favorite" aria-label="Favorite city" aria-pressed="false" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1Z"/></svg>
+        </button>
+      </h2>
+      <time></time>
+      <small id="observation"></small>
+      <div class="update-row">
+        <small id="updated"></small>
+        <button type="button" id="refresh" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4v6h-6M3 20v-6h6M4 9a8.5 8.5 0 0 1 16-1l1 2M3 14l1 2a8.5 8.5 0 0 0 16-1"/></svg>
+          <span>Refresh Weather</span>
+        </button>
+      </div>
+      <small id="accuracy" role="status"></small>
+      <div id="hero"></div>
+      <div id="details"></div>
+      <p id="summary"></p>
+    </section>
+    <section class="highlights">
+      <div class="section-head">
+        <h2>Today's highlights</h2>
+        <div class="effects-controls">
+        <button type="button" id="motion" aria-label="Weather animations" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg>
+        </button>
+        <label id="preview"><i data-icon="sliders"></i><span>Preview</span>
+          <select aria-label="Preview weather">
+            <option value="auto">Auto</option>
+            <option value="sunny">Sunny</option>
+            <option value="cloudy">Cloudy</option>
+            <option value="rainy">Rainy</option>
+            <option value="thunderstorm">Thunderstorm</option>
+            <option value="snowy">Snowy</option>
+            <option value="night">Night</option>
+          </select><i data-icon="down"></i>
+        </label>
+        </div>
+      </div>
+      <div id="metrics"></div>
+    </section>
+    <section class="glass forecast hourly">
+      <div class="section-head">
+        <h2><i data-icon="clock"></i>Hourly forecast</h2>
+        <div id="duration" role="group" aria-label="Hourly forecast duration">
+          <button type="button" data-hours="24" aria-pressed="true">24 Hours</button>
+          <button type="button" data-hours="48" aria-pressed="false">48 Hours</button>
+          <button type="button" data-hours="all" aria-pressed="false">7 Days</button>
+        </div>
+        <div class="arrows">
+          <button data-icon="left" aria-label="Previous hours" aria-controls="hours" disabled></button>
+          <button data-icon="right" aria-label="Next hours" aria-controls="hours" disabled></button>
+        </div>
+      </div>
+      <svg aria-hidden="true" class="hour-art"><defs id="hour-symbols"></defs></svg>
+      <ol id="hours" tabindex="0" aria-label="Hourly weather"></ol>
+      <small id="hour-status" role="status"></small>
+    </section>
+    <section class="glass forecast" id="air" aria-labelledby="air-heading">
+      <div class="section-head">
+        <h2 id="air-heading"><i data-icon="wind"></i>Air Quality Index</h2>
+        <small id="air-time"></small>
+      </div>
+      <p id="air-status" role="status">Waiting for a location…</p>
+      <div class="air-grid" id="air-data" hidden>
+        <div class="air-overview">
+          <div class="air-gauge">
+            <svg viewBox="0 0 260 146" aria-hidden="true">
+              <g id="air-scale"></g>
+              <circle id="air-marker" cx="30" cy="130" r="6"/>
+            </svg>
+            <strong id="air-value">—</strong>
+            <span>US AQI</span>
+          </div>
+          <div class="air-copy">
+            <h3 id="air-category"></h3>
+            <p id="air-description"></p>
+            <p id="air-advice"></p>
+          </div>
+        </div>
+        <div id="pollutants"></div>
+      </div>
+      <p class="air-source">Model estimates from <a href="https://open-meteo.com/en/docs/air-quality-api">Open-Meteo</a> and
+        <a href="https://confluence.ecmwf.int/spaces/CKB/pages/202173092/">CAMS ENSEMBLE</a> may differ from local monitors and India’s CPCB AQI.
+        <a href="https://www.airnow.gov/aqi/aqi-basics/">US AQI guidance</a></p>
+    </section>
+    <section class="glass forecast">
+      <h2><i data-icon="calendar"></i>7-day forecast</h2>
+      <ol id="week"></ol>
+    </section>
+  </main>
+  <footer>Cloudify · <a href="https://open-meteo.com/">Weather data by Open-Meteo</a> · <a href="https://www.geonames.org/">GeoNames</a> · <a href="https://www.bigdatacloud.com/">Location names by BigDataCloud</a></footer>
+  <div id="message" role="status"></div>
+</body>
+</html>
